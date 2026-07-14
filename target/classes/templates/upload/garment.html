@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(title='Upload Garment | Virtual Try-On', content=~{::main})}">
+<body>
+<main class="upload-page">
+    
+    <div class="page-header">
+        <a th:href="@{/dashboard}" class="back-link"><i class='bx bx-arrow-back'></i> Back to Dashboard</a>
+        <h2>Add to Wardrobe</h2>
+    </div>
+
+    <div class="glass-card upload-card">
+        <!-- Error/Warning Messages handled by JS Toast via base layout if redirected -->
+        <script th:if="${error}" th:inline="javascript">
+            window.addEventListener('DOMContentLoaded', () => showToast(/*[[${error}]]*/ 'Error', 'error'));
+        </script>
+
+        <form th:action="@{/upload/garment}" method="post" enctype="multipart/form-data" id="garmentUploadForm">
+            
+            <div class="upload-zone" id="dropZone">
+                <input type="file" id="fileInput" name="file" accept="image/*" required>
+                <div class="upload-content" id="uploadContent">
+                    <i class='bx bx-cloud-upload'></i>
+                    <h3>Drag & Drop or Click to Upload</h3>
+                    <p>PNG or JPG. Min 512x512px for best results.</p>
+                </div>
+                <img id="imagePreview" class="image-preview" src="#" alt="Preview" style="display:none;">
+            </div>
+
+            <!-- Client-side warning container -->
+            <div id="qualityWarning" class="alert alert-warning" style="display:none; margin-top: 15px;">
+                <i class='bx bx-error'></i> <span>Low resolution image detected (<span id="resText"></span>). Results may be blurry.</span>
+            </div>
+
+            <div class="form-group" style="margin-top: 25px;">
+                <label for="name">Description / Name</label>
+                <div class="input-with-icon">
+                    <i class='bx bx-purchase-tag'></i>
+                    <input type="text" id="name" name="name" required placeholder="e.g. Red Summer Dress, Blue Denim Jacket">
+                </div>
+                <small class="hint">Be descriptive—it helps the AI understand the garment structure.</small>
+            </div>
+
+            <div class="form-group">
+                <label>Category</label>
+                <div class="category-selector">
+                    <label class="category-radio">
+                        <input type="radio" name="category" value="UPPER_BODY" required checked>
+                        <div class="category-box">
+                            <i class='bx bx-walk'></i>
+                            <span>Top</span>
+                        </div>
+                    </label>
+                    <label class="category-radio">
+                        <input type="radio" name="category" value="LOWER_BODY">
+                        <div class="category-box">
+                            <i class='bx bx-run'></i>
+                            <span>Bottom</span>
+                        </div>
+                    </label>
+                    <label class="category-radio">
+                        <input type="radio" name="category" value="DRESSES">
+                        <div class="category-box">
+                            <i class='bx bx-female'></i>
+                            <span>Dress</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-primary full-width btn-lg" id="submitBtn">
+                <i class='bx bx-upload'></i> Save Garment
+            </button>
+        </form>
+    </div>
+
+</main>
+</body>
+</html>

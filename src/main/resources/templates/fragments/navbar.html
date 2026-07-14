@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+    <!-- Navbar Fragment -->
+    <nav th:fragment="navbar" class="glass-navbar">
+        <div class="nav-brand">
+            <a th:href="@{/}">
+                <i class='bx bx-store-alt'></i>
+                <span>V-TryOn</span>
+            </a>
+        </div>
+        
+        <div class="nav-links">
+            <!-- Show when NOT authenticated -->
+            <div sec:authorize="isAnonymous()" class="auth-buttons">
+                <a th:href="@{/login}" class="btn-ghost">Log In</a>
+                <a th:href="@{/register}" class="btn-primary">Sign Up</a>
+            </div>
+            
+            <!-- Show when authenticated -->
+            <div sec:authorize="isAuthenticated()" class="user-menu">
+                <a th:href="@{/dashboard}" class="nav-item">Dashboard</a>
+                <a th:href="@{/upload/garment}" class="btn-secondary">
+                    <i class='bx bx-cloud-upload'></i> Upload Dress
+                </a>
+                
+                <div class="profile-dropdown">
+                    <!-- Try to show picture, fallback to icon -->
+                    <img th:if="${#authentication.principal instanceof T(org.springframework.security.oauth2.core.oidc.user.OidcUser)}"
+                         th:src="${#authentication.principal.attributes['picture']}" 
+                         alt="Profile" class="nav-avatar">
+                    
+                    <div th:unless="${#authentication.principal instanceof T(org.springframework.security.oauth2.core.oidc.user.OidcUser)}"
+                         class="nav-avatar fallback-avatar">
+                        <i class='bx bx-user'></i>
+                    </div>
+                    
+                    <span class="user-name" sec:authentication="name">User</span>
+                    
+                    <form th:action="@{/logout}" method="post" style="display:inline;">
+                        <button type="submit" class="btn-icon" title="Log Out">
+                            <i class='bx bx-log-out-circle'></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </nav>
+</body>
+</html>

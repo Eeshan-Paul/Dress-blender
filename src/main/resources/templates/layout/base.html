@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:fragment="layout(title, content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:replace="${title} ?: 'Virtual Try-On AI'">Virtual Try-On AI</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Boxicons for icons -->
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Reusable Navbar -->
+        <nav th:replace="~{fragments/navbar :: navbar}"></nav>
+        
+        <!-- Main Content injected here -->
+        <main class="main-content" th:insert="${content}">
+        </main>
+        
+        <footer class="footer">
+            <p>&copy; 2026 Virtual Try-On AI. Powered by Diffusion Models.</p>
+        </footer>
+    </div>
+    
+    <!-- Toasts container for JS notifications -->
+    <div id="toast-container" class="toast-container"></div>
+    
+    <!-- Base Scripts -->
+    <script>
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            
+            let icon = 'bx-info-circle';
+            if (type === 'success') icon = 'bx-check-circle';
+            if (type === 'warning') icon = 'bx-error-circle';
+            if (type === 'error') icon = 'bx-x-circle';
+            
+            toast.innerHTML = `<i class='bx ${icon}'></i> <span>${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            // Trigger reflow
+            void toast.offsetWidth;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

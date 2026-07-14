@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(title='Dashboard | Virtual Try-On', content=~{::main})}">
+<body>
+<main class="dashboard-page">
+    
+    <!-- Toast trigger if redirected with messages -->
+    <script th:if="${success}" th:inline="javascript">
+        window.addEventListener('DOMContentLoaded', () => showToast(/*[[${success}]]*/ 'Success', 'success'));
+    </script>
+    <script th:if="${error}" th:inline="javascript">
+        window.addEventListener('DOMContentLoaded', () => showToast(/*[[${error}]]*/ 'Error', 'error'));
+    </script>
+    <script th:if="${warning}" th:inline="javascript">
+        window.addEventListener('DOMContentLoaded', () => showToast(/*[[${warning}]]*/ 'Warning', 'warning'));
+    </script>
+
+    <div class="dashboard-header">
+        <div class="profile-section">
+            <div class="profile-image-container">
+                <img th:if="${user.profileDriveId != null}" 
+                     th:src="@{/image/{id}(id=${user.profileDriveId})}" 
+                     alt="Your Profile Photo" class="profile-image main-profile-img">
+                <div th:unless="${user.profileDriveId != null}" class="profile-placeholder">
+                    <i class='bx bx-camera'></i>
+                </div>
+                
+                <form id="profileUploadForm" th:action="@{/upload/profile}" method="post" enctype="multipart/form-data">
+                    <label for="profileUpload" class="btn-icon profile-upload-btn" title="Change Photo">
+                        <i class='bx bx-edit-alt'></i>
+                    </label>
+                    <input type="file" id="profileUpload" name="file" accept="image/*" style="display:none;" onchange="document.getElementById('profileUploadForm').submit()">
+                </form>
+            </div>
+            <div class="profile-info">
+                <h1 th:text="${'Welcome, ' + user.name}">Welcome</h1>
+                <p>Upload a clear, full-body or half-body photo of yourself for the best AI try-on results.</p>
+                <div th:if="${user.profileDriveId == null}" class="alert alert-warning sm-alert">
+                    <i class='bx bx-error-circle'></i> You must upload a profile photo before trying on clothes.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="wardrobe-section">
+        <div class="section-header">
+            <h2>Your Virtual Wardrobe</h2>
+            <a th:href="@{/upload/garment}" class="btn-primary btn-sm">
+                <i class='bx bx-plus'></i> Add Garment
+            </a>
+        </div>
+
+        <div th:if="${#lists.isEmpty(garments)}" class="empty-state glass-card">
+            <i class='bx bx-closet empty-icon'></i>
+            <h3>Your wardrobe is empty</h3>
+            <p>Upload photos of clothing you want to try on.</p>
+            <a th:href="@{/upload/garment}" class="btn-secondary">Upload First Garment</a>
+        </div>
+
+        <div th:unless="${#lists.isEmpty(garments)}" class="garment-grid">
+            <div th:each="garment : ${garments}" class="garment-card glass-card">
+                <div class="garment-image">
+                    <img th:src="@{/image/{id}(id=${garment.driveFileId})}" th:alt="${garment.name}">
+                    <span class="category-badge" th:text="${#strings.replace(garment.category, '_', ' ')}">CATEGORY</span>
+                    <div th:if="${garment.qualityWarning}" class="quality-warning-icon" title="Low quality image">
+                        <i class='bx bx-error'></i>
+                    </div>
+                </div>
+                <div class="garment-details">
+                    <h3 th:text="${garment.name}">Garment Name</h3>
+                    
+                    <form th:action="@{/tryon/submit}" method="post">
+                        <input type="hidden" name="garmentId" th:value="${garment.id}">
+                        <button type="submit" class="btn-primary full-width tryon-btn" th:disabled="${user.profileDriveId == null}">
+                            <i class='bx bx-magic-wand'></i> Try It On
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

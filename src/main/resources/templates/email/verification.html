@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <style>
+        body { font-family: 'Inter', Arial, sans-serif; background: #0a0a0f; margin: 0; padding: 0; color: #f1f5f9; }
+        .container { max-width: 600px; margin: 40px auto; background: #12121a; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; overflow: hidden; }
+        .header { background: linear-gradient(135deg, #1e1b4b 0%, #1a0533 100%); padding: 30px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .header h1 { margin: 0; font-size: 24px; color: #fff; }
+        .body { padding: 40px 30px; line-height: 1.6; }
+        .btn { display: inline-block; background: #7c3aed; color: #ffffff !important; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-size: 16px; font-weight: 600; margin: 25px 0; box-shadow: 0 4px 14px rgba(124, 58, 237, 0.4); }
+        .footer { background: #0a0a0f; padding: 20px 30px; font-size: 12px; color: #64748b; text-align: center; border-top: 1px solid rgba(255,255,255,0.05); }
+        .warning { color: #f59e0b; font-size: 13px; margin-top: 15px; }
+        .link-text { word-break: break-all; font-size: 13px; color: #a78bfa; background: rgba(255,255,255,0.03); padding: 10px; border-radius: 6px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Verify Your Email</h1>
+    </div>
+    <div class="body">
+        <p>Hello <strong th:text="${fullName}">User</strong>,</p>
+        <p>Welcome to <strong>Virtual Try-On AI</strong>! We're excited to have you on board.</p>
+        <p>To start using our AI diffusion models to virtually try on clothing, please verify your email address by clicking the button below:</p>
+        
+        <div style="text-align: center;">
+            <a class="btn" th:href="${verificationUrl}">Verify Email Address</a>
+        </div>
+        
+        <p>Or copy and paste this link into your browser:</p>
+        <p class="link-text" th:text="${verificationUrl}"></p>
+        
+        <p class="warning">⚠️ This link will expire in 24 hours.</p>
+        <p style="font-size: 13px; color: #94a3b8; margin-top: 30px;">If you did not create an account, you can safely ignore this email.</p>
+    </div>
+    <div class="footer">
+        &copy; 2026 Virtual Try-On AI. All rights reserved.
+    </div>
+</div>
+</body>
+</html>

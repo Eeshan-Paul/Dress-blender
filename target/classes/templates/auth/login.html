@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(title='Login | Virtual Try-On', content=~{::main})}">
+<body>
+<main class="auth-page">
+    <div class="glass-card auth-card">
+        <div class="auth-header">
+            <h2>Welcome Back</h2>
+            <p>Log in to continue your virtual try-on experience.</p>
+        </div>
+        
+        <!-- Flash messages -->
+        <div th:if="${successMessage}" class="alert alert-success">
+            <i class='bx bx-check-circle'></i> <span th:text="${successMessage}"></span>
+        </div>
+        <div th:if="${errorMessage}" class="alert alert-error">
+            <i class='bx bx-error-circle'></i> <span th:text="${errorMessage}"></span>
+        </div>
+        <div th:if="${param.error}" class="alert alert-error">
+            <i class='bx bx-error-circle'></i> Invalid email or password.
+        </div>
+        <div th:if="${param.logout}" class="alert alert-info">
+            <i class='bx bx-info-circle'></i> You have been logged out.
+        </div>
+
+        <form th:action="@{/login}" method="post" class="auth-form">
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <div class="input-with-icon">
+                    <i class='bx bx-envelope'></i>
+                    <input type="email" id="email" name="email" required placeholder="you@example.com">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Password</label>
+                <div class="input-with-icon">
+                    <i class='bx bx-lock-alt'></i>
+                    <input type="password" id="password" name="password" required placeholder="••••••••">
+                </div>
+            </div>
+            
+            <button type="submit" class="btn-primary full-width">Log In</button>
+        </form>
+        
+        <div class="divider">
+            <span>OR</span>
+        </div>
+        
+        <a th:href="@{/oauth2/authorization/google}" class="btn-google full-width">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
+            Sign in with Google
+        </a>
+        
+        <p class="auth-footer">
+            Don't have an account? <a th:href="@{/register}">Sign up here</a>
+        </p>
+    </div>
+</main>
+</body>
+</html>
