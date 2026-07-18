@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.27.xsd">
+
+    <!-- ============================================================
+         Changeset 002: Spring Security OAuth2 JDBC client store
+         Required by JdbcOAuth2AuthorizedClientService so the Drive
+         access token survives server restarts.
+         ============================================================ -->
+
+    <changeSet id="002-create-oauth2-authorized-client" author="tryon-dev">
+        <createTable tableName="oauth2_authorized_client"
+                     remarks="Stores Spring Security OAuth2 authorized client tokens in DB">
+            <column name="client_registration_id" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="principal_name" type="VARCHAR(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="access_token_type" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="access_token_value" type="BYTEA">
+                <constraints nullable="false"/>
+            </column>
+            <column name="access_token_issued_at" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="access_token_expires_at" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="access_token_scopes" type="VARCHAR(1000)"/>
+            <column name="refresh_token_value" type="BYTEA"/>
+            <column name="refresh_token_issued_at" type="TIMESTAMP"/>
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addPrimaryKey tableName="oauth2_authorized_client"
+                       columnNames="client_registration_id, principal_name"
+                       constraintName="pk_oauth2_authorized_client"/>
+    </changeSet>
+
+</databaseChangeLog>
