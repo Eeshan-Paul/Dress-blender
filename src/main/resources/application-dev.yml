@@ -1,0 +1,58 @@
+# =============================================================
+# application-dev.yml — Local Development profile
+# Activate with: SPRING_PROFILES_ACTIVE=dev
+# =============================================================
+
+spring:
+  thymeleaf:
+    cache: false         # Always reload templates in dev
+
+  # Verbose jOOQ SQL for dev debugging
+  jooq:
+    sql-dialect: POSTGRES
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:vtryon_db}
+    username: postgres
+    password: postgres
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 2
+
+  liquibase:
+    enabled: true
+    drop-first: false    # Never drop in dev either — use explicit reset scripts if needed
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+# ====== Dev overrides ======
+app:
+  base-url: http://localhost:8080
+  ai:
+    mode: colab
+
+server:
+  port: 8080
+
+# ====== Dev logging — verbose ======
+logging:
+  level:
+    com.tryon: DEBUG
+    org.springframework.security: DEBUG
+    org.jooq.tools.LoggerListener: DEBUG   # Prints all SQL + bind values
+    liquibase: DEBUG
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%t] %highlight(%-5level) %cyan(%logger{36}) - %msg%n"
+
+# ====== Actuator — expose everything locally ======
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always

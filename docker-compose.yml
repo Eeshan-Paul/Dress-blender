@@ -1,0 +1,130 @@
+# =============================================================
+# docker-compose.yml — Virtual Try-On (DressBlender)
+#
+# Services:
+#   postgres   — PostgreSQL 16 database
+#   redis      — Redis 7 cache
+#   app        — Spring Boot application
+#
+# Usage:
+#   cp .env.example .env          # fill in your secrets
+#   docker compose up -d
+#   docker compose logs -f app    # tail app logs
+# =============================================================
+
+version: "3.9"
+
+services:
+
+  # ─────────────────────────────────────────────────────────────
+  # PostgreSQL
+  # ─────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: vtryon-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       ${DB_NAME:-vtryon_db}
+      POSTGRES_USER:     ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-vtryon_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - vtryon-net
+
+  # ─────────────────────────────────────────────────────────────
+  # Redis
+  # ─────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: vtryon-redis
+    restart: unless-stopped
+    command: redis-server
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - vtryon-net
+
+  # ─────────────────────────────────────────────────────────────
+  # Spring Boot Application
+  # ─────────────────────────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vtryon-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      # Spring profile
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+
+      # Database
+      DB_HOST:     postgres
+      DB_PORT:     5432
+      DB_NAME:     ${DB_NAME:-vtryon_db}
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+
+      # Redis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+
+      # Google OAuth2
+      GOOGLE_CLIENT_ID:     ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+
+      # Email
+      MAIL_USERNAME:    ${MAIL_USERNAME}
+      MAIL_APP_PASSWORD: ${MAIL_APP_PASSWORD}
+
+      # AI backend
+      AI_MODE:       ${AI_MODE:-colab}
+      COLAB_NGROK_URL: ${COLAB_NGROK_URL:-}
+      HF_TOKEN:      ${HF_TOKEN:-}
+
+      # Application
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      SERVER_PORT:  8080
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    networks:
+      - vtryon-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+
+# ─────────────────────────────────────────────────────────────
+# Volumes & Networks
+# ─────────────────────────────────────────────────────────────
+volumes:
+  postgres_data:
+    name: vtryon-postgres-data
+  redis_data:
+    name: vtryon-redis-data
+
+networks:
+  vtryon-net:
+    name: vtryon-network
+    driver: bridge
