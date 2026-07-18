@@ -1,32 +1,39 @@
+# =============================================================
+# application.yml  — shared / base configuration
+# Profile-specific overrides live in:
+#   application-dev.yml   (local development)
+#   application-prod.yml  (production)
+# =============================================================
+
 spring:
   application:
     name: virtual-tryon-app
 
   # ====== DataSource (PostgreSQL) ======
   datasource:
-    url: jdbc:postgresql://localhost:5432/vtryon_db
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:vtryon_db}
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
     hikari:
-      maximum-pool-size: 10
-      minimum-idle: 5
+      pool-name: VTryOnHikariPool
+      maximum-pool-size: ${HIKARI_MAX_POOL:10}
+      minimum-idle: ${HIKARI_MIN_IDLE:5}
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
 
-  # ====== JPA / Hibernate ======
-  jpa:
-    hibernate:
-      ddl-auto: validate
-    show-sql: false
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
-        format_sql: true
+  # ====== jOOQ ======
+  # No DDL managed here — Liquibase owns the schema
+  jooq:
+    sql-dialect: POSTGRES
 
-  # ====== Flyway Migrations ======
-  flyway:
+  # ====== Liquibase Migrations ======
+  liquibase:
     enabled: true
-    locations: classpath:db/migration
-    baseline-on-migrate: true
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    default-schema: public
+    liquibase-schema: public
 
   # ====== Security / OAuth2 ======
   security:
@@ -47,8 +54,8 @@ spring:
 
   # ====== Email (Gmail SMTP) ======
   mail:
-    host: smtp.gmail.com
-    port: 587
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
     username: ${MAIL_USERNAME:your-email@gmail.com}
     password: ${MAIL_APP_PASSWORD:your-app-password}
     properties:
@@ -80,7 +87,7 @@ spring:
 
   # ====== Thymeleaf ======
   thymeleaf:
-    cache: false
+    cache: false      # overridden to true in prod
     encoding: UTF-8
     mode: HTML
 
@@ -92,29 +99,43 @@ app:
 
   # AI Inference Config
   ai:
-    mode: ${AI_MODE:colab}  # 'colab' or 'gradio'
+    mode: ${AI_MODE:colab}       # 'colab' or 'gradio'
     colab:
       ngrok-url: ${COLAB_NGROK_URL:https://your-ngrok-url.ngrok-free.app}
     gradio:
-      hf-space-url: https://yisol-idm-vton.hf.space
-      hf-token: ${HF_TOKEN:}  # Optional: HuggingFace token for higher rate limits
+      hf-space-url: ${GRADIO_HF_SPACE_URL:https://yisol-idm-vton.hf.space}
+      hf-token: ${HF_TOKEN:}     # Optional: HuggingFace token for higher rate limits
 
   # Async executor
   executor:
-    core-pool-size: 3
-    max-pool-size: 10
-    queue-capacity: 50
+    core-pool-size: ${EXECUTOR_CORE_POOL:3}
+    max-pool-size: ${EXECUTOR_MAX_POOL:10}
+    queue-capacity: ${EXECUTOR_QUEUE_CAPACITY:50}
 
 # ====== Server ======
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
   error:
     whitelabel:
       enabled: false
+  compression:
+    enabled: true
+    mime-types: application/json,application/xml,text/html,text/plain,text/css,application/javascript
 
-# ====== Logging ======
+# ====== Actuator ======
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+# ====== Logging (base) ======
 logging:
   level:
-    com.tryon: DEBUG
-    org.springframework.security: INFO
-    org.hibernate.SQL: WARN
+    com.tryon: INFO
+    org.springframework.security: WARN
+    org.jooq.tools.LoggerListener: WARN
+    liquibase: INFO

@@ -8,19 +8,23 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.2.5</version>
+        <version>3.3.5</version>
         <relativePath/>
     </parent>
 
     <groupId>com.tryon</groupId>
     <artifactId>virtual-tryon</artifactId>
-    <version>1.0.0</version>
+    <version>2.0.0</version>
     <packaging>jar</packaging>
     <name>Virtual Try-On App</name>
-    <description>AI-powered virtual clothing try-on using Spring Boot + Thymeleaf</description>
+    <description>AI-powered virtual clothing try-on — Java 21 · Spring Boot 3 · jOOQ · Liquibase · MapStruct (ACBDA)</description>
 
     <properties>
-        <java.version>17</java.version>
+        <java.version>21</java.version>
+        <jooq.version>3.19.10</jooq.version>
+        <liquibase.version>4.28.0</liquibase.version>
+        <mapstruct.version>1.5.5.Final</mapstruct.version>
+        <lombok.mapstruct.binding.version>0.2.0</lombok.mapstruct.binding.version>
         <google.drive.version>v3-rev20260428-2.0.0</google.drive.version>
         <google.auth.version>1.24.0</google.auth.version>
         <thumbnailator.version>0.4.20</thumbnailator.version>
@@ -57,22 +61,25 @@
             <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
 
-        <!-- ====== Database ====== -->
+        <!-- ====== jOOQ (replaces Spring Data JPA) ====== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-jpa</artifactId>
+            <artifactId>spring-boot-starter-jooq</artifactId>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
+
+        <!-- ====== Liquibase (replaces Flyway) ====== -->
         <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-core</artifactId>
+            <groupId>org.liquibase</groupId>
+            <artifactId>liquibase-core</artifactId>
+            <version>${liquibase.version}</version>
         </dependency>
 
-        <!-- ====== Reactive WebClient (for AI API calls) ====== -->
+        <!-- ====== Reactive WebClient (AI API calls) ====== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webflux</artifactId>
@@ -92,6 +99,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- ====== Actuator ====== -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
         <!-- ====== Google Drive API ====== -->
@@ -118,12 +131,21 @@
             <version>${thumbnailator.version}</version>
         </dependency>
 
-        <!-- ====== Utilities ====== -->
+        <!-- ====== MapStruct (compile-time type-safe layer mapping) ====== -->
+        <dependency>
+            <groupId>org.mapstruct</groupId>
+            <artifactId>mapstruct</artifactId>
+            <version>${mapstruct.version}</version>
+        </dependency>
+
+        <!-- ====== Lombok ====== -->
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <optional>true</optional>
         </dependency>
+
+        <!-- ====== Jackson + Commons ====== -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
@@ -144,10 +166,21 @@
             <artifactId>spring-security-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
         <plugins>
+            <!-- ===== Spring Boot ===== -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
@@ -158,8 +191,122 @@
                             <artifactId>lombok</artifactId>
                         </exclude>
                     </excludes>
+                    <layers><enabled>true</enabled></layers>
                 </configuration>
             </plugin>
+
+            <!-- ===== Compiler: Lombok first, then MapStruct ===== -->
+            <!-- Lombok must run before MapStruct so generated getters are visible -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <source>${java.version}</source>
+                    <target>${java.version}</target>
+                    <annotationProcessorPaths>
+                        <!-- 1. Lombok — generates getters/setters/builders -->
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                        <!-- 2. MapStruct — generates mapper implementations -->
+                        <path>
+                            <groupId>org.mapstruct</groupId>
+                            <artifactId>mapstruct-processor</artifactId>
+                            <version>${mapstruct.version}</version>
+                        </path>
+                        <!-- 3. Binding glue to ensure correct processing order -->
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok-mapstruct-binding</artifactId>
+                            <version>${lombok.mapstruct.binding.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                    <!-- All generated mappers are Spring beans by default -->
+                    <compilerArgs>
+                        <arg>-Amapstruct.defaultComponentModel=spring</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+
+            <!-- ===== jOOQ Code Generator ===== -->
+            <!-- Activate with: mvn generate-sources -P codegen              -->
+            <!-- Output lands in com.tryon.datastore.model — the datastore   -->
+            <!-- layer owns the DB-shaped model classes.                     -->
+            <plugin>
+                <groupId>org.jooq</groupId>
+                <artifactId>jooq-codegen-maven</artifactId>
+                <version>${jooq.version}</version>
+                <executions>
+                    <execution>
+                        <id>jooq-codegen</id>
+                        <phase>generate-sources</phase>
+                        <goals><goal>generate</goal></goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <skip>${jooq.codegen.skip}</skip>
+                    <jdbc>
+                        <driver>org.postgresql.Driver</driver>
+                        <url>${jooq.codegen.url}</url>
+                        <user>${jooq.codegen.user}</user>
+                        <password>${jooq.codegen.password}</password>
+                    </jdbc>
+                    <generator>
+                        <name>org.jooq.codegen.JavaGenerator</name>
+                        <database>
+                            <name>org.jooq.meta.postgres.PostgresDatabase</name>
+                            <inputSchema>public</inputSchema>
+                            <includes>.*</includes>
+                            <excludes>databasechangelog|databasechangeloglock</excludes>
+                        </database>
+                        <target>
+                            <!-- Lives inside the datastore layer – "auto-generated model" -->
+                            <packageName>com.tryon.datastore.model</packageName>
+                            <directory>src/main/java</directory>
+                        </target>
+                        <generate>
+                            <records>true</records>
+                            <pojos>true</pojos>
+                            <daos>false</daos>
+                            <fluentSetters>true</fluentSetters>
+                            <pojosEqualsAndHashCode>true</pojosEqualsAndHashCode>
+                        </generate>
+                    </generator>
+                </configuration>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.postgresql</groupId>
+                        <artifactId>postgresql</artifactId>
+                        <version>42.7.3</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
+
+
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>codegen</id>
+            <properties>
+                <jooq.codegen.skip>false</jooq.codegen.skip>
+                <jooq.codegen.url>jdbc:postgresql://localhost:5433/vtryon_db</jooq.codegen.url>
+                <jooq.codegen.user>postgres</jooq.codegen.user>
+                <jooq.codegen.password>change_me_strong_password</jooq.codegen.password>
+            </properties>
+        </profile>
+        <profile>
+            <id>default</id>
+            <activation><activeByDefault>true</activeByDefault></activation>
+            <properties>
+                <jooq.codegen.skip>true</jooq.codegen.skip>
+                <jooq.codegen.url/>
+                <jooq.codegen.user/>
+                <jooq.codegen.password/>
+            </properties>
+        </profile>
+    </profiles>
 </project>
